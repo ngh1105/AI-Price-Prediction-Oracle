@@ -62,6 +62,29 @@ function calculateWeightedAverage(predictions: Record<string, Prediction>): numb
 }
 
 export function MultiTimeframeView({ symbol }: MultiTimeframeViewProps) {
+  // Fetch current price for the symbol (real-time)
+  const currentPriceQuery = useQuery({
+    queryKey: ['current-price-timeframes', symbol],
+    queryFn: async () => {
+      if (!symbol) return null
+      
+      try {
+        const resp = await fetch(`/api/current-prices?symbols=${encodeURIComponent(symbol)}`)
+        if (!resp.ok) return null
+        
+        const data = await resp.json()
+        const priceData = data.prices?.[symbol]
+        return priceData?.price ?? null
+      } catch (error) {
+        console.error('[MultiTimeframeView] Error fetching current price:', error)
+        return null
+      }
+    },
+    enabled: !!symbol,
+    refetchInterval: 60_000, // Update every 60 seconds
+    staleTime: 0, // Always consider stale to refetch
+  })
+
   const predictionsQuery = useQuery({
     queryKey: ['all-timeframe-predictions', symbol],
     queryFn: async () => {
@@ -215,7 +238,13 @@ export function MultiTimeframeView({ symbol }: MultiTimeframeViewProps) {
         {availableTimeframes.map((timeframe) => {
           const prediction = predictions[timeframe]
           if (!prediction) return null
-          return <PredictionCard key={timeframe} prediction={prediction} />
+          return (
+            <PredictionCard 
+              key={timeframe} 
+              prediction={prediction}
+              currentPrice={currentPriceQuery.data ?? undefined}
+            />
+          )
         })}
       </div>
     </div>
