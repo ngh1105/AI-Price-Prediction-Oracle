@@ -34,7 +34,16 @@ export function AccuracyLeaderboard() {
           return {}
         }
         const data = await response.json()
-        return data.prices || {}
+        // Convert to map: { symbol: price } (extract price from { price, change24h, source })
+        const pricesMap: Record<string, number> = {}
+        if (data.prices) {
+          Object.entries(data.prices).forEach(([symbol, priceData]: [string, any]) => {
+            if (priceData?.price !== null && priceData?.price !== undefined) {
+              pricesMap[symbol] = priceData.price
+            }
+          })
+        }
+        return pricesMap
       } catch (error) {
         console.error('[AccuracyLeaderboard] Error fetching current prices:', error)
         return {}

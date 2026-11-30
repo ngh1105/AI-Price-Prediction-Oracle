@@ -54,7 +54,9 @@ export function PerformanceMetrics() {
         const response = await fetch(`/api/current-prices?symbols=${defaultSymbol}`)
         if (!response.ok) return null
         const data = await response.json()
-        return data.prices?.[defaultSymbol] || null
+        // API returns { prices: { [symbol]: { price: number, ... } } }
+        const priceData = data.prices?.[defaultSymbol]
+        return priceData?.price ?? null
       } catch (error) {
         console.error('[PerformanceMetrics] Error fetching current price:', error)
         return null
